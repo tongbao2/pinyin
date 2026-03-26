@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>在线读拼音 · 汉语拼音点读</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;700&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1008;
+    --paper: #fdf6e3;
+    --paper2: #f5ead0;
+    --red: #c0392b;
+    --red-light: #e74c3c;
+    --gold: #c9a84c;
+    --gold-light: #f0c040;
+    --blue: #2c5f8a;
+    --blue-light: #3a7abf;
+    --green: #2d6a4f;
+    --green-light: #40916c;
+    --shadow: rgba(26,16,8,0.15);
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Noto Serif SC', serif;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse at 10% 10%, rgba(192,57,43,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 90% 90%, rgba(44,95,138,0.06) 0%, transparent 50%),
+      url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c9a84c' fill-opacity='0.04'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+
+  /* ── Header ── */
+  header {
+    text-align: center;
+    padding: 48px 20px 32px;
+    position: relative;
+  }
+  header::after {
+    content: '';
+    display: block;
+    width: 120px;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 20px auto 0;
+  }
+  .title-zh {
+    font-family: 'Ma Shan Zheng', cursive;
+    font-size: clamp(2.4rem, 6vw, 4rem);
+    color: var(--red);
+    letter-spacing: 0.12em;
+    text-shadow: 2px 3px 0 rgba(192,57,43,0.15);
+    line-height: 1.2;
+  }
+  .title-sub {
+    font-family: 'ZCOOL XiaoWei', serif;
+    font-size: clamp(0.85rem, 2vw, 1.05rem);
+    color: var(--gold);
+    letter-spacing: 0.3em;
+    margin-top: 8px;
+  }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 20px 32px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    font-family: 'ZCOOL XiaoWei', serif;
+    font-size: 1rem;
+    padding: 10px 28px;
+    border: 2px solid var(--gold);
+    background: transparent;
+    color: var(--ink);
+    border-radius: 40px;
+    cursor: pointer;
+    letter-spacing: 0.1em;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .tab-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--gold);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.25s ease;
+    z-index: -1;
+  }
+  .tab-btn:hover::before,
+  .tab-btn.active::before { transform: scaleX(1); }
+  .tab-btn:hover,
+  .tab-btn.active { color: #fff; border-color: var(--gold); }
+
+  /* ── Panels ── */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ── Section ── */
+  .section {
+    max-width: 960px;
+    margin: 0 auto 48px;
+    padding: 0 20px;
+  }
+  .section-title {
+    font-family: 'Ma Shan Zheng', cursive;
+    font-size: 1.5rem;
+    color: var(--red);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--gold), transparent);
+  }
+  .section-desc {
+    font-size: 0.82rem;
+    color: #8a7a60;
+    margin-bottom: 20px;
+    letter-spacing: 0.05em;
+  }
+
+  /* ── Grid ── */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+    gap: 12px;
+  }
+  .grid.wide {
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  }
+
+  /* ── Card ── */
+  .card {
+    background: #fff;
+    border: 1.5px solid var(--paper2);
+    border-radius: var(--radius);
+    padding: 14px 8px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 8px var(--shadow);
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent, var(--gold));
+    transform: scaleX(0);
+    transition: transform 0.2s ease;
+  }
+  .card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px var(--shadow); }
+  .card:hover::before { transform: scaleX(1); }
+  .card:active { transform: translateY(0) scale(0.96); }
+  .card.playing {
+    background: var(--accent-bg, #fffbf0);
+    border-color: var(--accent, var(--gold));
+    box-shadow: 0 0 0 3px var(--accent-glow, rgba(201,168,76,0.25));
+  }
+  .card.playing::before { transform: scaleX(1); }
+
+  .card-pinyin {
+    font-family: 'Noto Serif SC', serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .card-char {
+    font-family: 'Ma Shan Zheng', cursive;
+    font-size: 1.1rem;
+    color: var(--accent, var(--gold));
+  }
+  .card-label {
+    font-size: 0.68rem;
+    color: #aaa;
+    margin-top: 4px;
+    letter-spacing: 0.05em;
+  }
+
+  /* Color themes per section */
+  .shengmu .card { --accent: var(--red); --accent-bg: #fff5f5; --accent-glow: rgba(192,57,43,0.2); }
+  .yunmu .card   { --accent: var(--blue); --accent-bg: #f0f6ff; --accent-glow: rgba(44,95,138,0.2); }
+  .zhengti .card { --accent: var(--green); --accent-bg: #f0fff6; --accent-glow: rgba(45,106,79,0.2); }
+
+  /* ── Tone section ── */
+  .tone-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+  }
+  .tone-card {
+    background: #fff;
+    border: 1.5px solid var(--paper2);
+    border-radius: var(--radius);
+    padding: 16px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 8px var(--shadow);
+    user-select: none;
+  }
+  .tone-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px var(--shadow); }
+  .tone-card:active { transform: scale(0.96); }
+  .tone-card.playing { border-color: var(--red); box-shadow: 0 0 0 3px rgba(192,57,43,0.2); }
+  .tone-num {
+    font-family: 'Ma Shan Zheng', cursive;
+    font-size: 1rem;
+    color: var(--red);
+    margin-bottom: 4px;
+  }
+  .tone-pinyin {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .tone-char {
+    font-family: 'Ma Shan Zheng', cursive;
+    font-size: 1.1rem;
+    color: #888;
+    margin-top: 4px;
+  }
+
+  /* ── Status bar ── */
+  .status-bar {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--ink);
+    color: #fff;
+    padding: 10px 24px;
+    border-radius: 40px;
+    font-size: 0.9rem;
+    letter-spacing: 0.05em;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    z-index: 100;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .status-bar.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── Ripple ── */
+  @keyframes ripple {
+    to { transform: scale(4); opacity: 0; }
+  }
+  .ripple-el {
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.5);
+    width: 40px; height: 40px;
+    margin: -20px;
+    animation: ripple 0.5s ease-out forwards;
+    pointer-events: none;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 480px) {
+    .grid { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+    .card-pinyin { font-size: 1.2rem; }
+    .card-char { font-size: 0.95rem; }
+  }
+
+  /* ── Divider ── */
+  .divider {
+    border: none;
+    border-top: 1px dashed var(--paper2);
+    margin: 32px 0;
+  }
+
+  /* ── Intro box ── */
+  .intro-box {
+    background: linear-gradient(135deg, #fff9ee, #fff);
+    border: 1px solid var(--gold);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 32px;
+    font-size: 0.9rem;
+    line-height: 1.9;
+    color: #5a4a30;
+  }
+  .intro-box strong { color: var(--red); }
+
+  /* ── Wave animation on playing ── */
+  @keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 var(--accent-glow, rgba(201,168,76,0.4)); }
+    70% { box-shadow: 0 0 0 10px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+  .card.playing { animation: pulse-ring 0.8s ease-out; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-zh">在线读拼音</div>
+  <div class="title-sub">汉语拼音 · 点击发音 · 声母韵母整体认读</div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('shengmu')">声母表</button>
+  <button class="tab-btn" onclick="switchTab('yunmu')">韵母表</button>
+  <button class="tab-btn" onclick="switchTab('zhengti')">整体认读</button>
+  <button class="tab-btn" onclick="switchTab('shengdiao')">四声练习</button>
+</div>
+
+<!-- ══ 声母 ══ -->
+<div id="tab-shengmu" class="panel active">
+  <div class="section">
+    <div class="intro-box">
+      <strong>声母</strong>共 23 个，是汉语音节开头的辅音。点击卡片即可收听发音。
+    </div>
+    <div class="section-title">声母表</div>
+    <div class="section-desc">共 23 个声母，括号内为代表字</div>
+    <div class="grid shengmu" id="grid-shengmu"></div>
+  </div>
+</div>
+
+<!-- ══ 韵母 ══ -->
+<div id="tab-yunmu" class="panel">
+  <div class="section">
+    <div class="intro-box">
+      <strong>韵母</strong>共 24 个，分为单韵母、复韵母、鼻韵母和特殊韵母。
+    </div>
+
+    <div class="section-title">单韵母</div>
+    <div class="section-desc">6 个</div>
+    <div class="grid yunmu" id="grid-dan"></div>
+    <hr class="divider">
+
+    <div class="section-title">复韵母</div>
+    <div class="section-desc">8 个</div>
+    <div class="grid yunmu" id="grid-fu"></div>
+    <hr class="divider">
+
+    <div class="section-title">鼻韵母</div>
+    <div class="section-desc">9 个</div>
+    <div class="grid yunmu" id="grid-bi"></div>
+    <hr class="divider">
+
+    <div class="section-title">特殊韵母</div>
+    <div class="section-desc">1 个</div>
+    <div class="grid yunmu" id="grid-te"></div>
+  </div>
+</div>
+
+<!-- ══ 整体认读 ══ -->
+<div id="tab-zhengti" class="panel">
+  <div class="section">
+    <div class="intro-box">
+      <strong>整体认读音节</strong>共 16 个，不能拼读，需要整体记忆。
+    </div>
+    <div class="section-title">整体认读音节</div>
+    <div class="section-desc">共 16 个</div>
+    <div class="grid wide zhengti" id="grid-zhengti"></div>
+  </div>
+</div>
+
+<!-- ══ 四声 ══ -->
+<div id="tab-shengdiao" class="panel">
+  <div class="section">
+    <div class="intro-box">
+      <strong>四声</strong>是汉语的声调系统：阴平（第一声）、阳平（第二声）、上声（第三声）、去声（第四声），另有轻声。
+    </div>
+    <div class="section-title">四声练习 — a</div>
+    <div class="section-desc">以"a"为例，感受四个声调的变化</div>
+    <div class="tone-grid" id="grid-tone-a"></div>
+    <hr class="divider">
+    <div class="section-title">四声练习 — i</div>
+    <div class="section-desc">以"i"为例</div>
+    <div class="tone-grid" id="grid-tone-i"></div>
+    <hr class="divider">
+    <div class="section-title">四声练习 — u</div>
+    <div class="section-desc">以"u"为例</div>
+    <div class="tone-grid" id="grid-tone-u"></div>
+  </div>
+</div>
+
+<div class="status-bar" id="statusBar">🔊 正在播放…</div>
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────
+const SHENGMU = [
+  {py:'b', char:'玻'},{py:'p', char:'坡'},{py:'m', char:'摸'},{py:'f', char:'佛'},
+  {py:'d', char:'得'},{py:'t', char:'特'},{py:'n', char:'讷'},{py:'l', char:'勒'},
+  {py:'g', char:'歌'},{py:'k', char:'科'},{py:'h', char:'喝'},
+  {py:'j', char:'基'},{py:'q', char:'欺'},{py:'x', char:'希'},
+  {py:'zh', char:'知'},{py:'ch', char:'蚩'},{py:'sh', char:'狮'},{py:'r', char:'日'},
+  {py:'z', char:'资'},{py:'c', char:'雌'},{py:'s', char:'丝'},
+  {py:'y', char:'衣'},{py:'w', char:'乌'},
+];
+
+const DAN_YUNMU = [
+  {py:'a', char:'啊'},{py:'o', char:'喔'},{py:'e', char:'鹅'},
+  {py:'i', char:'衣'},{py:'u', char:'乌'},{py:'ü', char:'迂'},
+];
+const FU_YUNMU = [
+  {py:'ai', char:'哀'},{py:'ei', char:'诶'},{py:'ui', char:'威'},
+  {py:'ao', char:'熬'},{py:'ou', char:'欧'},{py:'iu', char:'优'},
+  {py:'ie', char:'耶'},{py:'üe', char:'约'},
+];
+const BI_YUNMU = [
+  {py:'an', char:'安'},{py:'en', char:'恩'},{py:'in', char:'因'},
+  {py:'un', char:'温'},{py:'ün', char:'晕'},
+  {py:'ang', char:'昂'},{py:'eng', char:'亨'},{py:'ing', char:'英'},{py:'ong', char:'翁'},
+];
+const TE_YUNMU = [{py:'er', char:'耳'}];
+
+const ZHENGTI = [
+  {py:'zhi', char:'织'},{py:'chi', char:'吃'},{py:'shi', char:'狮'},{py:'ri', char:'日'},
+  {py:'zi', char:'资'},{py:'ci', char:'刺'},{py:'si', char:'丝'},
+  {py:'yi', char:'衣'},{py:'wu', char:'屋'},{py:'yu', char:'雨'},
+  {py:'ye', char:'椰'},{py:'yue', char:'月'},{py:'yuan', char:'圆'},
+  {py:'yin', char:'印'},{py:'yun', char:'云'},{py:'ying', char:'鹰'},
+];
+
+const TONES_A = [
+  {num:'第一声', py:'ā', char:'啊（阴平）', tone:1, base:'a'},
+  {num:'第二声', py:'á', char:'啊（阳平）', tone:2, base:'a'},
+  {num:'第三声', py:'ǎ', char:'啊（上声）', tone:3, base:'a'},
+  {num:'第四声', py:'à', char:'啊（去声）', tone:4, base:'a'},
+];
+const TONES_I = [
+  {num:'第一声', py:'yī', char:'一', tone:1, base:'yi'},
+  {num:'第二声', py:'yí', char:'移', tone:2, base:'yi'},
+  {num:'第三声', py:'yǐ', char:'以', tone:3, base:'yi'},
+  {num:'第四声', py:'yì', char:'意', tone:4, base:'yi'},
+];
+const TONES_U = [
+  {num:'第一声', py:'wū', char:'乌', tone:1, base:'wu'},
+  {num:'第二声', py:'wú', char:'无', tone:2, base:'wu'},
+  {num:'第三声', py:'wǔ', char:'五', tone:3, base:'wu'},
+  {num:'第四声', py:'wù', char:'雾', tone:4, base:'wu'},
+];
+
+// ── TTS via Web Speech API ────────────────────────────────────────────────
+let currentUtterance = null;
+let currentCard = null;
+
+// Pinyin → readable Chinese for TTS
+const PY_TO_SPEECH = {
+  // 声母
+  'b':'玻','p':'坡','m':'摸','f':'佛','d':'得','t':'特','n':'讷','l':'勒',
+  'g':'歌','k':'科','h':'喝','j':'基','q':'欺','x':'希',
+  'zh':'知','ch':'蚩','sh':'狮','r':'日','z':'资','c':'雌','s':'丝',
+  'y':'衣','w':'乌',
+  // 韵母
+  'a':'啊','o':'喔','e':'鹅','i':'衣','u':'乌','ü':'迂',
+  'ai':'哀','ei':'诶','ui':'威','ao':'熬','ou':'欧','iu':'优',
+  'ie':'耶','üe':'约','er':'耳',
+  'an':'安','en':'恩','in':'因','un':'温','ün':'晕',
+  'ang':'昂','eng':'亨','ing':'英','ong':'翁',
+  // 整体认读
+  'zhi':'织','chi':'吃','shi':'狮','ri':'日','zi':'资','ci':'刺','si':'丝',
+  'yi':'衣','wu':'屋','yu':'雨','ye':'椰','yue':'月','yuan':'圆',
+  'yin':'印','yun':'云','ying':'鹰',
+};
+
+// Tone map for speech
+const TONE_SPEECH = {
+  'a1':'啊（第一声）','a2':'啊（第二声）','a3':'啊（第三声）','a4':'啊（第四声）',
+  'yi1':'一','yi2':'移','yi3':'以','yi4':'意',
+  'wu1':'乌','wu2':'无','wu3':'五','wu4':'雾',
+};
+
+function speak(text, cardEl) {
+  if (!window.speechSynthesis) {
+    showStatus('⚠️ 浏览器不支持语音合成');
+    return;
+  }
+  window.speechSynthesis.cancel();
+  if (currentCard) currentCard.classList.remove('playing');
+
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = 'zh-CN';
+  utter.rate = 0.85;
+  utter.pitch = 1.1;
+
+  // Pick a Chinese voice if available
+  const voices = window.speechSynthesis.getVoices();
+  const zhVoice = voices.find(v => v.lang.startsWith('zh') && v.localService) ||
+                  voices.find(v => v.lang.startsWith('zh'));
+  if (zhVoice) utter.voice = zhVoice;
+
+  currentCard = cardEl;
+  cardEl.classList.add('playing');
+  showStatus('🔊 ' + text);
+
+  utter.onend = () => {
+    cardEl.classList.remove('playing');
+    currentCard = null;
+    hideStatus();
+  };
+  utter.onerror = () => {
+    cardEl.classList.remove('playing');
+    currentCard = null;
+    hideStatus();
+  };
+
+  currentUtterance = utter;
+  window.speechSynthesis.speak(utter);
+}
+
+// ── Status bar ────────────────────────────────────────────────────────────
+let hideTimer;
+function showStatus(msg) {
+  const bar = document.getElementById('statusBar');
+  bar.textContent = msg;
+  bar.classList.add('show');
+  clearTimeout(hideTimer);
+}
+function hideStatus() {
+  hideTimer = setTimeout(() => {
+    document.getElementById('statusBar').classList.remove('show');
+  }, 800);
+}
+
+// ── Ripple ────────────────────────────────────────────────────────────────
+function addRipple(el, e) {
+  const rect = el.getBoundingClientRect();
+  const r = document.createElement('span');
+  r.className = 'ripple-el';
+  r.style.left = (e.clientX - rect.left) + 'px';
+  r.style.top  = (e.clientY - rect.top)  + 'px';
+  el.appendChild(r);
+  setTimeout(() => r.remove(), 600);
+}
+
+// ── Render helpers ────────────────────────────────────────────────────────
+function makeCard(item, speechText) {
+  const div = document.createElement('div');
+  div.className = 'card';
+  div.innerHTML = `
+    <div class="card-pinyin">${item.py}</div>
+    <div class="card-char">${item.char}</div>
+  `;
+  div.addEventListener('click', e => {
+    addRipple(div, e);
+    speak(speechText || PY_TO_SPEECH[item.py] || item.char, div);
+  });
+  return div;
+}
+
+function renderGrid(containerId, items, speechFn) {
+  const el = document.getElementById(containerId);
+  items.forEach(item => {
+    const st = speechFn ? speechFn(item) : (PY_TO_SPEECH[item.py] || item.char);
+    el.appendChild(makeCard(item, st));
+  });
+}
+
+function renderToneGrid(containerId, items) {
+  const el = document.getElementById(containerId);
+  items.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'tone-card';
+    div.innerHTML = `
+      <div class="tone-num">${item.num}</div>
+      <div class="tone-pinyin">${item.py}</div>
+      <div class="tone-char">${item.char}</div>
+    `;
+    const speechKey = item.base + item.tone;
+    const speechText = TONE_SPEECH[speechKey] || item.char;
+    div.addEventListener('click', e => {
+      addRipple(div, e);
+      speak(speechText, div);
+    });
+    el.appendChild(div);
+  });
+}
+
+// ── Tab switching ─────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  window.speechSynthesis && window.speechSynthesis.cancel();
+  if (currentCard) { currentCard.classList.remove('playing'); currentCard = null; }
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  // Preload voices
+  window.speechSynthesis.getVoices();
+  window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+
+  renderGrid('grid-shengmu', SHENGMU);
+  renderGrid('grid-dan',     DAN_YUNMU);
+  renderGrid('grid-fu',      FU_YUNMU);
+  renderGrid('grid-bi',      BI_YUNMU);
+  renderGrid('grid-te',      TE_YUNMU);
+  renderGrid('grid-zhengti', ZHENGTI);
+  renderToneGrid('grid-tone-a', TONES_A);
+  renderToneGrid('grid-tone-i', TONES_I);
+  renderToneGrid('grid-tone-u', TONES_U);
+});
+</script>
+</body>
+</html>
